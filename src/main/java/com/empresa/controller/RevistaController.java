@@ -51,7 +51,7 @@ public class RevistaController {
     @PostMapping
     public ResponseEntity<?> registrar(@RequestBody Revista revista) {
         Map<String, Object> salida = new HashMap<>();
-        revista.setIdRevista(0);
+        revista.setIdRevista(null); // Asegurarse de que el ID sea nulo para crear un nuevo registro
         Revista nueva = revistaService.registrar(revista);
         salida.put("mensaje", "Revista registrada exitosamente de ID >>>> " + nueva.getIdRevista());
         return ResponseEntity.status(HttpStatus.CREATED).body(salida);
