@@ -1,7 +1,9 @@
 package com.empresa.controller;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -22,13 +24,13 @@ import com.empresa.service.RevistaService;
 
 import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/revistas")
-@RequiredArgsConstructor
 @CrossOrigin("http://localhost:4200")
 public class RevistaController {
 
-    private final RevistaService revistaService;
+	private final RevistaService revistaService;
 
     // GET: Listar todas
     @GetMapping
@@ -45,23 +47,30 @@ public class RevistaController {
     }
 
     // POST: Crear Revista
+ // POST: Crear Revista
     @PostMapping
-    public ResponseEntity<Revista> registrar(@RequestBody Revista revista) {
+    public ResponseEntity<?> registrar(@RequestBody Revista revista) {
+        Map<String, Object> salida = new HashMap<>();
+        revista.setIdRevista(0);
         Revista nueva = revistaService.registrar(revista);
-        return ResponseEntity.status(HttpStatus.CREATED).body(nueva);
+        salida.put("mensaje", "Revista registrada exitosamente de ID >>>> " + nueva.getIdRevista());
+        return ResponseEntity.status(HttpStatus.CREATED).body(salida);
     }
 
     // PUT: Actualizar Revista
+ // PUT: Actualizar Revista
     @PutMapping("/{id}")
-    public ResponseEntity<Revista> actualizar(@PathVariable Integer id, @RequestBody Revista revista) {
+    public ResponseEntity<?> actualizar(@PathVariable Integer id, @RequestBody Revista revista) {
+        Map<String, Object> salida = new HashMap<>();
         try {
             Revista actualizada = revistaService.actualizar(id, revista);
-            return ResponseEntity.ok(actualizada);
+            salida.put("mensaje", "Revista actualizada exitosamente de ID >>>> " + actualizada.getIdRevista());
+            return ResponseEntity.ok(salida);
         } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
+            salida.put("mensaje", "No se encontró la revista con ID >>>> " + id);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(salida);
         }
     }
-
     // DELETE: Eliminar Revista
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
@@ -79,5 +88,24 @@ public class RevistaController {
             @RequestParam("fin") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaFin) {
         List<Revista> revistas = revistaService.buscarPorRangoFechaCreacion(fechaInicio, fechaFin);
         return ResponseEntity.ok(revistas);
+    }
+    
+    @GetMapping("/consultaDinamica")
+    public ResponseEntity<List<Revista>> consulta(
+            @RequestParam(name = "nombre", required = false, defaultValue = "") String vnombre,
+            @RequestParam(name = "fechaCreacion", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate vfechaCreacion,
+            @RequestParam(name = "tipoRevista", required = false, defaultValue = "-1") int vtipoRevista,
+            @RequestParam(name = "pais", required = false, defaultValue = "-1") int vpais,
+            @RequestParam(name = "estado", required = false, defaultValue = "-1") int vestado) {
+
+        List<Revista> lista = revistaService.consultaDinamica(
+                "%" + vnombre.trim().toLowerCase() + "%",
+                vfechaCreacion,
+                vtipoRevista,
+                vpais,
+                vestado);
+
+        return ResponseEntity.ok(lista);
     }
 }
